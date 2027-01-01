@@ -11,6 +11,8 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
+//
+// Changed from simulate/main.cc of MuJoCo: a ROS 2 node, and plugins around each physics step.
 
 #include <atomic>
 #include <cerrno>
@@ -26,6 +28,7 @@
 #include <new>
 #include <string>
 #include <thread>
+#include <utility>
 
 #include <rclcpp/rclcpp.hpp>
 #include <controller_manager/controller_manager.hpp>
@@ -303,6 +306,12 @@ void PhysicsLoop(mj::Simulate& sim,
 
   // run until asked to exit
   while (!sim.exitrequest.load()) {
+    // the plugins keep pointers to the model and data: load no other model
+    if (!plugins.empty()) {
+      sim.droploadrequest.store(0);
+      sim.uiloadrequest.store(0);
+    }
+
     if (sim.droploadrequest.load()) {
       sim.LoadMessage(sim.dropfilename);
       mjModel* mnew = LoadModel(sim.dropfilename, sim);
@@ -366,6 +375,12 @@ void PhysicsLoop(mj::Simulate& sim,
 
       // run only if model is present
       if (m) {
+        if (std::exchange(sim.plugin_reset, false)) {
+          for (auto& plugin : plugins) {
+            plugin->Reset(m, d);
+          }
+        }
+
         // running
         if (sim.run) {
           bool stepped = false;
@@ -384,23 +399,13 @@ void PhysicsLoop(mj::Simulate& sim,
           bool misaligned =
               std::abs(Seconds(elapsedCPU).count()/slowdown - elapsedSim) > syncMisalign;
 
-          // out-of-sync (for any reason): reset sync times, step
+          // out-of-sync (for any reason): reset sync times, step in the next iteration
           if (elapsedSim < 0 || elapsedCPU.count() < 0 || syncCPU.time_since_epoch().count() == 0 ||
               misaligned || sim.speed_changed) {
             // re-sync
             syncCPU = startCPU;
             syncSim = d->time;
             sim.speed_changed = false;
-
-            // run single step, let next iteration deal with timing
-            mj_step(m, d);
-            const char* message = Diverged(m->opt.disableflags, d);
-            if (message) {
-              sim.run = 0;
-              mju::strcpy_arr(sim.load_error, message);
-            } else {
-              stepped = true;
-            }
           }
 
           // in-sync: step until ahead of cpu

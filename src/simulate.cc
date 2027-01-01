@@ -11,6 +11,8 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
+//
+// Changed from simulate/simulate.cc of MuJoCo: a reset in the viewer also resets the plugins.
 
 #include "simulate.h"
 
@@ -1959,6 +1961,7 @@ void Simulate::Sync() {
     update_sensor = true;
     scrub_index = 0;
     pending_.ui_update_simulation = true;
+    plugin_reset = true;
     pending_.reset = false;
   }
 
@@ -1984,6 +1987,7 @@ void Simulate::Sync() {
     mj_forward(m_, d_);
     update_profiler = true;
     update_sensor = true;
+    plugin_reset = true;
     pending_.load_key = false;
   }
 
