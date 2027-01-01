@@ -26,6 +26,7 @@
 #include <new>
 #include <string>
 #include <thread>
+#include <utility>
 
 #include <rclcpp/rclcpp.hpp>
 #include <controller_manager/controller_manager.hpp>
@@ -366,6 +367,12 @@ void PhysicsLoop(mj::Simulate& sim,
 
       // run only if model is present
       if (m) {
+        if (std::exchange(sim.plugin_reset, false)) {
+          for (auto& plugin : plugins) {
+            plugin->Reset(m, d);
+          }
+        }
+
         // running
         if (sim.run) {
           bool stepped = false;

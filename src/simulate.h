@@ -11,6 +11,8 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
+//
+// Changed from simulate/simulate.h of MuJoCo: a reset in the viewer also resets the plugins.
 
 #ifndef MUJOCO_SIMULATE_SIMULATE_H_
 #define MUJOCO_SIMULATE_SIMULATE_H_
@@ -190,6 +192,9 @@ class Simulate {
 
   // simulation
   int run = 1;
+
+  // the data was reset or a keyframe was loaded: the physics thread calls Reset() of the plugins
+  bool plugin_reset = false;  // guarded by mtx
 
   // atomics for cross-thread messages
   std::atomic_int exitrequest = 0;
