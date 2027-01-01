@@ -397,23 +397,13 @@ void PhysicsLoop(mj::Simulate& sim,
           bool misaligned =
               std::abs(Seconds(elapsedCPU).count()/slowdown - elapsedSim) > syncMisalign;
 
-          // out-of-sync (for any reason): reset sync times, step
+          // out-of-sync (for any reason): reset sync times, step in the next iteration
           if (elapsedSim < 0 || elapsedCPU.count() < 0 || syncCPU.time_since_epoch().count() == 0 ||
               misaligned || sim.speed_changed) {
             // re-sync
             syncCPU = startCPU;
             syncSim = d->time;
             sim.speed_changed = false;
-
-            // run single step, let next iteration deal with timing
-            mj_step(m, d);
-            const char* message = Diverged(m->opt.disableflags, d);
-            if (message) {
-              sim.run = 0;
-              mju::strcpy_arr(sim.load_error, message);
-            } else {
-              stepped = true;
-            }
           }
 
           // in-sync: step until ahead of cpu
