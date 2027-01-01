@@ -304,6 +304,12 @@ void PhysicsLoop(mj::Simulate& sim,
 
   // run until asked to exit
   while (!sim.exitrequest.load()) {
+    // the plugins keep pointers to the model and data: load no other model
+    if (!plugins.empty()) {
+      sim.droploadrequest.store(0);
+      sim.uiloadrequest.store(0);
+    }
+
     if (sim.droploadrequest.load()) {
       sim.LoadMessage(sim.dropfilename);
       mjModel* mnew = LoadModel(sim.dropfilename, sim);
