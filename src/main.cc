@@ -11,6 +11,8 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
+//
+// Changed from simulate/main.cc of MuJoCo: a ROS 2 node, and plugins around each physics step.
 
 #include <atomic>
 #include <cerrno>
